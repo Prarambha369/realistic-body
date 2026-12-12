@@ -1,6 +1,6 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["S S", "S S"],
+  "pattern": ["SS", "SS"],
   "key": {"S": "minecraft:stick"},
   "result": {"id": "realisticbody:splint", "count": 1}
 }

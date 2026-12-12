@@ -13,16 +13,10 @@ public final class SplintItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             BodyState state = RealisticBody.stateFor(serverPlayer);
-            boolean healed = false;
-            for (BodyState.Part part : new BodyState.Part[]{BodyState.Part.LEFT_LEG, BodyState.Part.RIGHT_LEG}) {
-                if (state.partHealth(part) < 70.0f) {
-                    state.heal(part, 35.0f);
-                    healed = true;
-                }
-            }
-            if (healed) {
+            if (state.useSplint()) {
                 player.getItemInHand(hand).shrink(1);
                 RealisticBody.sync(serverPlayer, state);
+                BodyPersistence.save(serverPlayer, state);
                 return InteractionResult.SUCCESS;
             }
         }

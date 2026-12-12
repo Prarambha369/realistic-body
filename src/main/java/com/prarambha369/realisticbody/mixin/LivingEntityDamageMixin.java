@@ -1,11 +1,13 @@
 package com.prarambha369.realisticbody.mixin;
 
-import com.prarambha369.realisticbody.BodyState;
 import com.prarambha369.realisticbody.RealisticBody;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.food.FoodProperties;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,10 +21,14 @@ public abstract class LivingEntityDamageMixin {
         if (!cir.getReturnValue()) return;
         LivingEntity entity = (LivingEntity)(Object)this;
         if (!(entity instanceof ServerPlayer player)) return;
-        boolean fall = source.is(net.minecraft.tags.DamageTypeTags.IS_FALL);
-        boolean explosion = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
-        BodyState.Part part = BodyState.damagePart(explosion, fall,
-                player.position(), player.getY(), player.getBbHeight());
-        RealisticBody.damage(player, part, amount * 18.0f);
+        RealisticBody.onPlayerDamage(player, source, amount);
+    }
+
+    @Inject(method = "completeUsingItem", at = @At("HEAD"))
+    private void realisticbody$recordFood(CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity)(Object)this;
+        if (!(entity instanceof ServerPlayer player)) return;
+        FoodProperties food = player.getUseItem().get(DataComponents.FOOD);
+        if (food != null) RealisticBody.onPlayerEat(player, food);
     }
 }

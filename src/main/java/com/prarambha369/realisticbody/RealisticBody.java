@@ -3,8 +3,9 @@ package com.prarambha369.realisticbody;
 import net.minecraft.commands.arguments.FloatArgument;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
@@ -14,8 +15,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.Registry;
@@ -25,6 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
 import java.util.UUID;
@@ -33,6 +37,8 @@ public final class RealisticBody implements ModInitializer {
     public static final String MOD_ID = "realisticbody";
     public static final Map<UUID, BodyState> STATES = new java.util.concurrent.ConcurrentHashMap<>();
     public static final Config CONFIG = Config.load();
+    private static final Identifier ARM_ATTACK_MODIFIER = Identifier.parse(MOD_ID + ":arm_injury_attack");
+    private static final Identifier ARM_MINING_MODIFIER = Identifier.parse(MOD_ID + ":arm_injury_mining");
 
     public static final net.minecraft.world.item.Item BANDAGE = Registry.register(
             BuiltInRegistries.ITEM, Identifier.parse(MOD_ID + ":bandage"),
@@ -47,7 +53,24 @@ public final class RealisticBody implements ModInitializer {
     public void onInitialize() {
         PayloadTypeRegistry.clientboundPlay().register(BodyPayload.TYPE, BodyPayload.STREAM_CODEC);
         ServerTickEvents.END_SERVER_TICK.register(this::tickServer);
-        ServerEntityEvents.EQUIPMENT_CHANGE.register((living, slot, from, to) -> {});
+        PlayerBlockBreakEvents.AFTER.register((world, player, pos, blockState, blockEntity) -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                BodyState state = stateFor(serverPlayer);
+                state.train(0.15f * CONFIG.speed);
+                sync(serverPlayer, state);
+                BodyPersistence.save(serverPlayer, state);
+            }
+        });
+        ServerPlayerEvents.JOIN.register(player -> sync(player, stateFor(player)));
+        ServerPlayerEvents.LEAVE.register(player -> {
+            BodyPersistence.save(player, stateFor(player));
+            STATES.remove(player.getUUID());
+        });
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+            BodyState state = stateFor(oldPlayer);
+            STATES.put(newPlayer.getUUID(), state);
+            BodyPersistence.save(newPlayer, state);
+        });
         registerCommands();
     }
 
@@ -66,16 +89,16 @@ public final class RealisticBody implements ModInitializer {
                 float speed = CONFIG.speed;
                 float saturation = player.getFoodData().getSaturationLevel();
                 if (player.getFoodData().getFoodLevel() >= 18 && saturation > 5.0f) state.changeFat(0.03f * speed);
-                if (player.getFoodData().getFoodLevel() <= 6) state.changeFat(-0.04f * speed);
+                if (player.getFoodData().getFoodLevel() <= 6) state.starve(0.04f * speed);
 
                 boolean active = player.isSprinting() || player.isSwimming() || player.isInWater();
-                if (active) state.changeMuscle(0.04f * speed);
-                else state.changeMuscle(-0.01f * speed);
+                if (active) state.train(0.04f * speed);
 
                 for (BodyState.Part part : BodyState.Part.values()) {
                     if (state.partHealth(part) < 100.0f) state.heal(part, 0.015f * speed);
                 }
                 applyInjuryEffects(player, state);
+                applyArmPenalties(player, state);
                 sync(player, state);
                 BodyPersistence.save(player, state);
             }
@@ -93,6 +116,25 @@ public final class RealisticBody implements ModInitializer {
         }
     }
 
+    private static void applyArmPenalties(ServerPlayer player, BodyState state) {
+        float armHealth = Math.min(state.partHealth(BodyState.Part.LEFT_ARM),
+                state.partHealth(BodyState.Part.RIGHT_ARM));
+        double penalty = armHealth >= 70.0f ? 0.0
+                : -0.25 - (70.0 - armHealth) / 70.0 * 0.35;
+        updateModifier(player.getAttribute(Attributes.ATTACK_SPEED), ARM_ATTACK_MODIFIER, penalty);
+        updateModifier(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), ARM_MINING_MODIFIER, penalty);
+    }
+
+    private static void updateModifier(AttributeInstance attribute, Identifier id, double amount) {
+        if (attribute == null) return;
+        if (amount == 0.0) {
+            attribute.removeModifier(id);
+        } else {
+            attribute.addOrUpdateTransientModifier(new AttributeModifier(id, amount,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
     public static void sync(ServerPlayer player, BodyState state) {
         BodyPayload payload = new BodyPayload(player.getId(), state.fat(), state.muscle(), state.partsSnapshot());
         for (ServerPlayer receiver : player.level().getServer().getPlayerList().getPlayers()) {
@@ -104,6 +146,35 @@ public final class RealisticBody implements ModInitializer {
         BodyState state = stateFor(player);
         state.damage(part, amount);
         sync(player, state);
+        BodyPersistence.save(player, state);
+    }
+
+    public static void onPlayerDamage(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source,
+                                      float amount) {
+        BodyState state = stateFor(player);
+        boolean fall = source.is(net.minecraft.tags.DamageTypeTags.IS_FALL);
+        boolean explosion = source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION);
+        Vec3 hitPoint = source.getSourcePosition();
+        if (hitPoint == null || source.getEntity() instanceof LivingEntity) {
+            hitPoint = player.position().add(0.0, player.getBbHeight() * 0.55, 0.0);
+        }
+        state.applyImpact(explosion, fall, hitPoint, player.getY(), player.getBbHeight(), amount);
+
+        if (source.getEntity() instanceof ServerPlayer attacker && attacker != player) {
+            BodyState attackerState = stateFor(attacker);
+            attackerState.train(Math.max(0.02f, amount * 0.01f * CONFIG.speed));
+            sync(attacker, attackerState);
+            BodyPersistence.save(attacker, attackerState);
+        }
+        sync(player, state);
+        BodyPersistence.save(player, state);
+    }
+
+    public static void onPlayerEat(ServerPlayer player, FoodProperties food) {
+        BodyState state = stateFor(player);
+        state.eat(food.nutrition());
+        sync(player, state);
+        BodyPersistence.save(player, state);
     }
 
     private void registerCommands() {
@@ -138,6 +209,7 @@ public final class RealisticBody implements ModInitializer {
                 BodyState s = stateFor(p);
                 s.changeFat(value - s.fat());
                 sync(p, s);
+                BodyPersistence.save(p, s);
                 context.getSource().sendSuccess(() -> Component.literal("Fat set to " + formatValue(value)), false);
                 return 1;
             })));
@@ -148,6 +220,7 @@ public final class RealisticBody implements ModInitializer {
                 BodyState s = stateFor(p);
                 s.changeMuscle(value - s.muscle());
                 sync(p, s);
+                BodyPersistence.save(p, s);
                 context.getSource().sendSuccess(() -> Component.literal("Muscle set to " + formatValue(value)), false);
                 return 1;
             })));
@@ -160,6 +233,7 @@ public final class RealisticBody implements ModInitializer {
                                     BodyState state = stateFor(p);
                                     state.setPartHealth(part, health);
                                     sync(p, state);
+                                    BodyPersistence.save(p, state);
                                     String partName = part.name().toLowerCase(java.util.Locale.ROOT)
                                             .replace('_', ' ');
                                     context.getSource().sendSuccess(() -> Component.literal(

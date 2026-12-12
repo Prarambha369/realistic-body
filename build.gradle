@@ -45,6 +45,21 @@ loom {
             sourceSet sourceSets.client
         }
     }
+    runs {
+        bodyGameTestServer {
+            server()
+            name 'Realistic Body GameTests'
+            runDir 'run/gametest-server'
+            vmArg '-Dfabric-api.gametest'
+        }
+        bodyClientGameTest {
+            client()
+            name 'Realistic Body Client GameTest'
+            runDir 'run/gametest-client'
+            vmArg '-Dfabric.client.gametest'
+            vmArg "-Drealisticbody.screenshotDirectory=${projectDir}/branding/screenshots"
+        }
+    }
 }
 
 processResources {

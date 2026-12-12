@@ -11,18 +11,17 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.gui.screens.ChatScreen;
 
-import java.util.EnumMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class RealisticBodyClient implements ClientModInitializer {
     private static final Map<Integer, BodyPayload> STATES = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<ModelPart, Float> BRUISES = new WeakHashMap<>();
-    private static boolean visible = true;
+    private static boolean visible = RealisticBody.CONFIG.hudEnabled;
     private static KeyMapping toggleKey;
 
     @Override
@@ -30,44 +29,58 @@ public final class RealisticBodyClient implements ClientModInitializer {
         toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.realisticbody.toggle",
                 InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_B,
+                InputConstants.KEY_H,
                 KeyMapping.Category.register(Identifier.parse(RealisticBody.MOD_ID + ":category"))));
 
         ClientPlayNetworking.registerGlobalReceiver(BodyPayload.TYPE, (payload, context) -> {
             STATES.put(payload.entityId(), payload);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> STATES.clear());
-        ClientTickEvents.END_CLIENT_TICK.register(ScreenshotAutomation::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (toggleKey.consumeClick()) visible = !visible;
+        });
 
         HudElementRegistry.addLast(Identifier.parse(RealisticBody.MOD_ID + ":hud"), graphics -> {
-            while (toggleKey.consumeClick()) visible = !visible;
-            if (!visible) return;
             Minecraft minecraft = Minecraft.getInstance();
-            if (minecraft.player == null) return;
+            if (!visible || minecraft.player == null || minecraft.gui.hud.isHidden()
+                    || minecraft.gui.screen() instanceof ChatScreen) return;
             BodyPayload payload = STATES.get(minecraft.player.getId());
             if (payload == null) return;
 
             int x = 8;
-            int y = minecraft.getWindow().getGuiScaledHeight() - 96;
-            graphics.fill(x - 4, y - 4, x + 82, y + 64, 0xA0181818);
-            graphics.text(minecraft.font, "BODY", x + 24, y, 0xFFFFFFFF, false);
-            drawPart(graphics, minecraft, x + 38, y + 18, "H", payload.parts().get(BodyState.Part.HEAD));
-            drawPart(graphics, minecraft, x + 38, y + 30, "T", payload.parts().get(BodyState.Part.TORSO));
-            drawPart(graphics, minecraft, x + 24, y + 30, "LA", payload.parts().get(BodyState.Part.LEFT_ARM));
-            drawPart(graphics, minecraft, x + 52, y + 30, "RA", payload.parts().get(BodyState.Part.RIGHT_ARM));
-            drawPart(graphics, minecraft, x + 31, y + 48, "LL", payload.parts().get(BodyState.Part.LEFT_LEG));
-            drawPart(graphics, minecraft, x + 45, y + 48, "RL", payload.parts().get(BodyState.Part.RIGHT_LEG));
-            graphics.text(minecraft.font, "F:" + (int)payload.fat() + " M:" + (int)payload.muscle(),
-                    x + 4, y + 58, 0xFFE5E5E5, false);
+            int y = 8;
+            graphics.fill(x - 4, y - 4, x + 132, y + 119, 0xD014181E);
+            graphics.text(minecraft.font, "BODY", x + 6, y + 2, 0xFFFFFFFF, false);
+            graphics.fill(x + 5, y + 14, x + 126, y + 15, 0xFF555D68);
+
+            drawRow(graphics, minecraft, x, y + 19, "Head",
+                    payload.parts().getOrDefault(BodyState.Part.HEAD, 100.0f), 0);
+            drawRow(graphics, minecraft, x, y + 31, "Torso",
+                    payload.parts().getOrDefault(BodyState.Part.TORSO, 100.0f), 0);
+            drawRow(graphics, minecraft, x, y + 43, "L Arm",
+                    payload.parts().getOrDefault(BodyState.Part.LEFT_ARM, 100.0f), 0);
+            drawRow(graphics, minecraft, x, y + 55, "R Arm",
+                    payload.parts().getOrDefault(BodyState.Part.RIGHT_ARM, 100.0f), 0);
+            drawRow(graphics, minecraft, x, y + 67, "L Leg",
+                    payload.parts().getOrDefault(BodyState.Part.LEFT_LEG, 100.0f), 0);
+            drawRow(graphics, minecraft, x, y + 79, "R Leg",
+                    payload.parts().getOrDefault(BodyState.Part.RIGHT_LEG, 100.0f), 0);
+            drawRow(graphics, minecraft, x, y + 91, "Fat", payload.fat(), 1);
+            drawRow(graphics, minecraft, x, y + 103, "Muscle", payload.muscle(), 2);
         });
     }
 
-    private static void drawPart(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y,
-                                 String label, Float health) {
-        int value = health == null ? 100 : Math.round(health);
-        int color = value < 35 ? 0xFFFF5050 : value < 70 ? 0xFFFFCC66 : 0xFF66CC66;
-        graphics.fill(x - 1, y - 1, x + 13, y + 11, color);
-        graphics.text(minecraft.font, label + ":" + value, x + 1, y + 2, 0xFF000000, false);
+    private static void drawRow(GuiGraphicsExtractor graphics, Minecraft minecraft, int x, int y,
+                                String label, float value, int type) {
+        int shown = Math.round(value);
+        double progress = type == 0 ? Math.max(0.0, Math.min(1.0, value / 100.0))
+                : Math.max(0.0, Math.min(1.0, (value + 100.0) / 200.0));
+        int color = type == 1 ? 0xFF69B8E8 : type == 2 ? 0xFFE8B85A
+                : value < 35.0f ? 0xFFE65B5B : value < 70.0f ? 0xFFE8B85A : 0xFF63C47A;
+        graphics.text(minecraft.font, label, x + 5, y, 0xFFE5E9EF, false);
+        graphics.text(minecraft.font, Integer.toString(shown), x + 49, y, 0xFFFFFFFF, false);
+        graphics.fill(x + 75, y + 1, x + 125, y + 8, 0xFF353B43);
+        graphics.fill(x + 75, y + 1, x + 75 + (int)Math.round(progress * 50.0), y + 8, color);
     }
 
     public static void applyBody(PlayerModel model, int entityId) {
@@ -76,8 +89,7 @@ public final class RealisticBodyClient implements ClientModInitializer {
         float muscle = payload == null ? 0.0f : payload.muscle();
         float torsoScale = Math.max(0.78f, Math.min(1.30f, 1.0f + fat * 0.0025f + muscle * 0.0004f));
         float limbScale = Math.max(0.76f, Math.min(1.28f, 1.0f + fat * 0.0016f + muscle * 0.0016f));
-        float muscleLimbScale = Math.max(0.76f, Math.min(1.28f,
-                1.0f + Math.max(-100.0f, fat) * 0.0016f + muscle * 0.0024f));
+        float muscleLimbScale = Math.max(0.76f, Math.min(1.28f, 1.0f + muscle * 0.0032f));
         float torsoHeightScale = Math.max(0.82f, Math.min(1.12f,
                 1.0f + fat * 0.0008f + muscle * 0.0005f));
         float limbHeightScale = Math.max(0.82f, Math.min(1.15f,

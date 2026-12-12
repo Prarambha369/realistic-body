@@ -8,13 +8,19 @@ Survive with a body that responds to nutrition, activity, and injury.
 
 - Per-player fat, muscle, and health for six body parts.
 - Injuries affect the player's appearance and can cause effects when severe.
-- A body HUD, toggleable with **B**, displays body-part health, fat, and muscle.
+- A compact body HUD, toggleable with **H**, displays one labeled, colored bar per stat.
 - Craftable bandages and leg splints restore injured body parts.
 - Operator commands for inspecting and adjusting body stats.
 
 ## How to use
 
-Press **B** to toggle the HUD. A bandage heals the most injured part by 25 health; a splint heals injured legs by 35 health each.
+Press **H** to toggle the HUD. It appears at the top-left, stays out of the chat area, and is hidden while chat or the F1 interface hide is open. Set `hudEnabled=false` in `config/realisticbody.properties` to start with the HUD disabled.
+
+Eating increases fat, while sprinting, swimming, mining, and successful combat train muscle. A sustained lack of food burns fat first and then muscle. Falls injure both legs; other hits affect the part nearest their impact point. Severe leg injuries slow movement, while arm injuries reduce mining and attack speed. Fat widens the torso and muscle thickens the arms in third person.
+
+A bandage heals the most injured part by 25 health; a splint heals each injured leg by 35 health. Body state is saved per player across relogs and retained after death.
+
+![Third-person body HUD with maximum fat and muscle and an injured leg](branding/screenshots/realistic-body-fat-muscle-injury.png)
 
 Crafting recipes:
 
@@ -47,6 +53,8 @@ With Java 27 installed, run:
 ```sh
 ./gradlew build
 ```
+
+Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes `branding/screenshots/realistic-body-fat-muscle-injury.png`.
 
 ## License
 

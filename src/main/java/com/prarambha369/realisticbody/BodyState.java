@@ -29,6 +29,22 @@ public final class BodyState {
 
     public void changeFat(float amount) { fat = clamp(fat + amount); }
     public void changeMuscle(float amount) { muscle = clamp(muscle + amount); }
+
+    public void eat(int nutrition) {
+        if (nutrition > 0) changeFat(nutrition * 0.015f);
+    }
+
+    public void train(float amount) {
+        if (amount > 0.0f) changeMuscle(amount);
+    }
+
+    public void starve(float amount) {
+        if (amount <= 0.0f) return;
+        float fatToBurn = Math.min(amount, fat + 100.0f);
+        changeFat(-fatToBurn);
+        changeMuscle(-(amount - fatToBurn));
+    }
+
     public float fat() { return fat; }
     public float muscle() { return muscle; }
 
@@ -37,19 +53,52 @@ public final class BodyState {
     public void damage(Part part, float amount) { setPartHealth(part, partHealth(part) - amount); }
     public void heal(Part part, float amount) { setPartHealth(part, partHealth(part) + amount); }
 
+    public boolean useBandage() {
+        Part worst = null;
+        float worstHealth = 100.0f;
+        for (Part part : Part.values()) {
+            float value = partHealth(part);
+            if (value < worstHealth) {
+                worst = part;
+                worstHealth = value;
+            }
+        }
+        if (worst == null) return false;
+        heal(worst, 25.0f);
+        return true;
+    }
+
+    public boolean useSplint() {
+        boolean healed = false;
+        for (Part part : new Part[]{Part.LEFT_LEG, Part.RIGHT_LEG}) {
+            if (partHealth(part) < 100.0f) {
+                heal(part, 35.0f);
+                healed = true;
+            }
+        }
+        return healed;
+    }
+
+    public void applyImpact(boolean explosion, boolean fall, net.minecraft.world.phys.Vec3 hitPoint,
+                            double entityY, double entityHeight, float amount) {
+        if (fall) {
+            damage(Part.LEFT_LEG, amount * 9.0f);
+            damage(Part.RIGHT_LEG, amount * 9.0f);
+        } else {
+            damage(damagePart(explosion, false, hitPoint, entityY, entityHeight), amount * 18.0f);
+        }
+    }
+
     public static Part damagePart(boolean explosion, boolean fall, net.minecraft.world.phys.Vec3 hitPoint,
                                   double entityY, double entityHeight) {
         if (explosion) return Part.TORSO;
-        if (fall) return hitHeight(entityY, entityHeight) < 0.35 ? Part.LEFT_LEG : Part.RIGHT_LEG;
-        double relative = clampPart((float)((hitPoint.y - entityY) / Math.max(entityHeight, 0.1)));
+        if (fall) return Part.LEFT_LEG;
+        double relative = hitPoint == null ? 0.55
+                : clampPart((float)((hitPoint.y - entityY) / Math.max(entityHeight, 0.1)));
         if (relative > 0.82) return Part.HEAD;
-        if (relative < 0.48) return Part.LEFT_LEG;
-        if (relative < 0.68) return Part.TORSO;
+        if (relative < 0.30) return Part.LEFT_LEG;
+        if (relative < 0.62) return Part.TORSO;
         return Part.RIGHT_ARM;
-    }
-
-    private static float hitHeight(double y, double height) {
-        return (float)Math.max(0.0, Math.min(1.0, y / Math.max(height, 0.1)));
     }
 
     public String encode() {
