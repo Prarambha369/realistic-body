@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.prarambha369.realisticbody.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "LivingEntityDamageMixin"
+  ],
+  "client": [
+    "PlayerModelMixin",
+    "ModelPartMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

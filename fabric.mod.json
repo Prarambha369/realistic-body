@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "realisticbody",
+  "version": "${version}",
+  "name": "Realistic Body",
+  "description": "A lightweight per-player body, nutrition and injury system.",
+  "authors": ["Prarambha369"],
+  "license": "ARR",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.prarambha369.realisticbody.RealisticBody"],
+    "client": ["com.prarambha369.realisticbody.RealisticBodyClient"]
+  },
+  "mixins": ["realisticbody.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

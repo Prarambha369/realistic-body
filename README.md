@@ -1,3 +1,19 @@
 # Realistic Body
 
-Minecraft mod: what you do changes your body.
+An original Fabric Minecraft mod with per-player fat, muscle, part health, healing items, a body HUD, and server-side admin commands.
+
+## Run
+
+```sh
+./gradlew runClient
+```
+
+Use `B` to toggle the body HUD. Configuration is read from `config/realisticbody.properties`; set `changeSpeed` to crank up body changes.
+
+Operator command:
+
+```text
+/body get
+/body set fat 50
+/body set muscle 25
+```
