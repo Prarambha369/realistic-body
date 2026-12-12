@@ -90,15 +90,19 @@ public final class RealisticBodyClient implements ClientModInitializer {
         float fat = payload == null ? 0.0f : payload.fat();
         float muscle = payload == null ? 0.0f : payload.muscle();
         model.root().yRot = (float)Math.toRadians(previewModelYaw);
-        float torsoWidth = bodyScale(fat, muscle, 0.005f, 0.0015f, 0.78f, 1.65f);
-        float torsoDepth = bodyScale(fat, muscle, 0.0065f, 0.0012f, 0.78f, 1.72f);
-        float torsoHeight = bodyScale(fat, muscle, 0.0004f, 0.0003f, 0.82f, 1.12f);
-        float armScale = bodyScale(fat, muscle, 0.0012f, 0.004f, 0.76f, 1.55f);
-        float armHeight = bodyScale(fat, muscle, 0.0002f, 0.0004f, 0.82f, 1.12f);
-        float legScale = bodyScale(fat, muscle, 0.0012f, 0.0005f, 0.76f, 1.28f);
-        float legHeight = bodyScale(fat, muscle, 0.0002f, 0.0003f, 0.82f, 1.15f);
-        float armOffset = Math.max(0.0f, torsoWidth - 1.0f)
-                + Math.max(0.0f, armScale - 1.0f) * 0.5f;
+        float fatAmount = Math.max(0.0f, fat) / 100.0f;
+        float leanAmount = Math.max(0.0f, -fat) / 100.0f;
+        float muscleAmount = Math.max(0.0f, muscle) / 100.0f;
+        float torsoWidth = 1.0f - leanAmount * 0.22f + fatAmount + muscleAmount * 0.8f;
+        float torsoDepth = 1.0f - leanAmount * 0.22f + fatAmount + muscleAmount * 0.35f;
+        float torsoHeight = 1.0f - fatAmount * 0.18f + muscleAmount * 0.12f;
+        float armScale = 1.0f - leanAmount * 0.24f + fatAmount * 0.4f + muscleAmount * 0.8f;
+        float armHeight = 1.0f + fatAmount * 0.12f + muscleAmount * 0.2f;
+        float legScale = 1.0f - leanAmount * 0.24f + fatAmount * 0.4f + muscleAmount * 0.3f;
+        float legHeight = 1.0f + fatAmount * 0.08f + muscleAmount * 0.12f;
+        float armOffset = torsoWidth > 1.0f || armScale > 1.0f
+                ? (torsoWidth - 1.0f) * 4.0f + (armScale - 1.0f) * 1.5f + 0.5f
+                : 0.0f;
 
         scale(model.body, torsoWidth, torsoHeight, torsoDepth);
         scale(model.leftArm, armScale, armHeight, armScale);
@@ -118,6 +122,15 @@ public final class RealisticBodyClient implements ClientModInitializer {
             resetOverlayPose(playerModel.leftPants);
             resetOverlayPose(playerModel.rightPants);
 
+            ModelPart belly = playerModel.body.getChild("realisticbody_belly");
+            belly.visible = fatAmount > 0.0f;
+            scale(belly, 1.0f + fatAmount * 0.12f, 1.0f + fatAmount * 0.08f,
+                    1.0f + fatAmount * 0.18f);
+            ModelPart jacketBelly = playerModel.jacket.getChild("realisticbody_belly");
+            jacketBelly.visible = fatAmount > 0.0f;
+            scale(jacketBelly, 1.0f + fatAmount * 0.12f, 1.0f + fatAmount * 0.08f,
+                    1.0f + fatAmount * 0.18f);
+
             synchronized (BRUISES) {
                 setBruise(playerModel.head, payload, BodyState.Part.HEAD);
                 setBruise(playerModel.body, payload, BodyState.Part.TORSO);
@@ -136,11 +149,6 @@ public final class RealisticBodyClient implements ClientModInitializer {
 
     static void setPreviewModelYaw(float degrees) {
         previewModelYaw = degrees;
-    }
-
-    private static float bodyScale(float fat, float muscle, float fatFactor, float muscleFactor,
-                                   float minimum, float maximum) {
-        return Math.max(minimum, Math.min(maximum, 1.0f + fat * fatFactor + muscle * muscleFactor));
     }
 
     private static void scale(ModelPart part, float x, float y, float z) {
@@ -165,7 +173,7 @@ public final class RealisticBodyClient implements ClientModInitializer {
             health = BRUISES.get(part);
         }
         if (health == null || health >= 70.0f) return color;
-        float amount = Math.min(0.62f, (70.0f - health) / 70.0f * 0.62f);
+        float amount = Math.min(0.9f, (70.0f - health) / 70.0f * 2.0f);
         int red = blend((color >> 16) & 255, 150, amount);
         int green = blend((color >> 8) & 255, 45, amount);
         int blue = blend(color & 255, 65, amount);

@@ -16,7 +16,7 @@ Survive with a body that responds to nutrition, activity, and injury.
 
 Press **H** to toggle the HUD. It appears at the top-left, stays out of the chat area, and is hidden while chat or the F1 interface hide is open. Set `hudEnabled=false` in `config/realisticbody.properties` to start with the HUD disabled.
 
-Eating increases fat, while sprinting, swimming, mining, and successful combat train muscle. A sustained lack of food burns fat first and then muscle. Falls injure both legs; other hits affect the part nearest their impact point. Severe leg injuries slow movement, while arm injuries reduce mining and attack speed. Fat progressively widens and deepens the torso and thickens the limbs; muscle progressively broadens the shoulders and arms. Armor and held items follow the body proportions, while the head stays its normal size.
+Eating increases fat, while sprinting, swimming, mining, and successful combat train muscle. A sustained lack of food burns fat first and then muscle. Falls injure both legs; other hits affect the part nearest their impact point. Severe leg injuries slow movement, while arm injuries reduce mining and attack speed; damaged limbs darken visibly. Body shape scales smoothly with stats: maximum fat doubles torso width and depth, adds a belly, and thickens limbs; maximum muscle broadens the chest and shoulders into a V-shaped build and gives the arms and legs more bulk. Armor and held items follow the body proportions, the head stays its normal size, and the gameplay hitbox remains unchanged.
 
 A bandage heals the most injured part by 25 health; a splint heals each injured leg by 35 health. Body state is saved per player across relogs and retained after death.
 

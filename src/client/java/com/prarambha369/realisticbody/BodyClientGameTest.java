@@ -17,7 +17,7 @@ public final class BodyClientGameTest implements FabricClientGameTest {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             context.runOnClient(client -> {
                 client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-                client.options.fov().set(45);
+                client.options.fov().set(60);
             });
 
             for (String shape : SHAPES) {
