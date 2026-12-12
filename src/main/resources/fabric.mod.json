@@ -11,7 +11,13 @@
     "main": ["com.prarambha369.realisticbody.RealisticBody"],
     "client": ["com.prarambha369.realisticbody.RealisticBodyClient"]
   },
-  "mixins": ["realisticbody.mixins.json"],
+  "mixins": [
+    "realisticbody.mixins.json",
+    {
+      "config": "realisticbody.client.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-api": "*",

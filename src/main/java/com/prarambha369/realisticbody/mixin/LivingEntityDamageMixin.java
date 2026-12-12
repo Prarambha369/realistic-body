@@ -2,6 +2,7 @@ package com.prarambha369.realisticbody.mixin;
 
 import com.prarambha369.realisticbody.BodyState;
 import com.prarambha369.realisticbody.RealisticBody;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityDamageMixin {
-    @Inject(method = "hurt", at = @At("TAIL"))
-    private void realisticbody$applyDamage(DamageSource source, float amount,
+    @Inject(method = "hurtServer", at = @At("TAIL"))
+    private void realisticbody$applyDamage(ServerLevel level, DamageSource source, float amount,
                                            CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValue()) return;
         LivingEntity entity = (LivingEntity)(Object)this;

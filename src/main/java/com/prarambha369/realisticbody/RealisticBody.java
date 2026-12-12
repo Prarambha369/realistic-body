@@ -1,6 +1,6 @@
 package com.prarambha369.realisticbody;
 
-import com.mojang.brigadier.arguments.FloatArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -17,10 +17,14 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+import net.minecraft.server.permissions.Permissions;
 
 import java.util.Map;
 import java.util.UUID;
@@ -31,9 +35,13 @@ public final class RealisticBody implements ModInitializer {
     public static final Config CONFIG = Config.load();
 
     public static final net.minecraft.world.item.Item BANDAGE = Registry.register(
-            BuiltInRegistries.ITEM, Identifier.parse(MOD_ID + ":bandage"), new BandageItem(new Item.Properties()));
+            BuiltInRegistries.ITEM, Identifier.parse(MOD_ID + ":bandage"),
+            new BandageItem(new Item.Properties().setId(
+                    ResourceKey.create(Registries.ITEM, Identifier.parse(MOD_ID + ":bandage")))));
     public static final net.minecraft.world.item.Item SPLINT = Registry.register(
-            BuiltInRegistries.ITEM, Identifier.parse(MOD_ID + ":splint"), new SplintItem(new Item.Properties()));
+            BuiltInRegistries.ITEM, Identifier.parse(MOD_ID + ":splint"),
+            new SplintItem(new Item.Properties().setId(
+                    ResourceKey.create(Registries.ITEM, Identifier.parse(MOD_ID + ":splint")))));
 
     @Override
     public void onInitialize() {
@@ -100,8 +108,20 @@ public final class RealisticBody implements ModInitializer {
 
     private void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-            var body = Commands.literal("body").requires(source ->
-                    source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER));
+            var body = Commands.literal("body").requires(new PermissionProviderCheck<>(
+                    new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)));
+            body.executes(context -> {
+                context.getSource().sendSuccess(() -> Component.literal(
+                        "Usage: /body get | /body set <fat|muscle|head|torso|left_arm|right_arm|left_leg|right_leg> <value>"),
+                        false);
+                return 1;
+            });
+            body.then(Commands.literal("help").executes(context -> {
+                context.getSource().sendSuccess(() -> Component.literal(
+                        "Usage: /body get | /body set <fat|muscle|head|torso|left_arm|right_arm|left_leg|right_leg> <value>"),
+                        false);
+                return 1;
+            }));
             body.then(Commands.literal("get").executes(context -> {
                 ServerPlayer p = context.getSource().getPlayerOrException();
                 BodyState s = stateFor(p);
@@ -112,37 +132,47 @@ public final class RealisticBody implements ModInitializer {
 
             var set = Commands.literal("set");
             set.then(Commands.literal("fat").then(Commands.argument("value",
-                    FloatArgumentType.floatArg(-100, 100)).executes(context -> {
+                    FloatArgument.floatArg(-100, 100)).executes(context -> {
                 ServerPlayer p = context.getSource().getPlayerOrException();
-                float value = FloatArgumentType.getFloat(context, "value");
+                float value = FloatArgument.getFloat(context, "value");
                 BodyState s = stateFor(p);
                 s.changeFat(value - s.fat());
                 sync(p, s);
+                context.getSource().sendSuccess(() -> Component.literal("Fat set to " + formatValue(value)), false);
                 return 1;
             })));
             set.then(Commands.literal("muscle").then(Commands.argument("value",
-                    FloatArgumentType.floatArg(-100, 100)).executes(context -> {
+                    FloatArgument.floatArg(-100, 100)).executes(context -> {
                 ServerPlayer p = context.getSource().getPlayerOrException();
-                float value = FloatArgumentType.getFloat(context, "value");
+                float value = FloatArgument.getFloat(context, "value");
                 BodyState s = stateFor(p);
                 s.changeMuscle(value - s.muscle());
                 sync(p, s);
+                context.getSource().sendSuccess(() -> Component.literal("Muscle set to " + formatValue(value)), false);
                 return 1;
             })));
             for (BodyState.Part part : BodyState.Part.values()) {
                 set.then(Commands.literal(part.name().toLowerCase(java.util.Locale.ROOT))
-                        .then(Commands.argument("health", FloatArgumentType.floatArg(0, 100))
+                        .then(Commands.argument("health", FloatArgument.floatArg(0, 100))
                                 .executes(context -> {
                                     ServerPlayer p = context.getSource().getPlayerOrException();
-                                    float health = FloatArgumentType.getFloat(context, "health");
+                                    float health = FloatArgument.getFloat(context, "health");
                                     BodyState state = stateFor(p);
                                     state.setPartHealth(part, health);
                                     sync(p, state);
+                                    String partName = part.name().toLowerCase(java.util.Locale.ROOT)
+                                            .replace('_', ' ');
+                                    context.getSource().sendSuccess(() -> Component.literal(
+                                            partName + " health set to " + formatValue(health)), false);
                                     return 1;
                                 })));
             }
             body.then(set);
             dispatcher.register(body);
         });
+    }
+
+    private static String formatValue(float value) {
+        return value % 1.0f == 0.0f ? Integer.toString((int) value) : Float.toString(value);
     }
 }

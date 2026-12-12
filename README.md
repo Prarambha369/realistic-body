@@ -13,7 +13,11 @@ Use `B` to toggle the body HUD. Configuration is read from `config/realisticbody
 Operator command:
 
 ```text
+/body
+/body help
 /body get
 /body set fat 50
 /body set muscle 25
 ```
+
+The bare command and `/body help` print usage. Set commands confirm the updated value.
