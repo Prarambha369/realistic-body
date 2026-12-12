@@ -16,11 +16,13 @@ Survive with a body that responds to nutrition, activity, and injury.
 
 Press **H** to toggle the HUD. It appears at the top-left, stays out of the chat area, and is hidden while chat or the F1 interface hide is open. Set `hudEnabled=false` in `config/realisticbody.properties` to start with the HUD disabled.
 
-Eating increases fat, while sprinting, swimming, mining, and successful combat train muscle. A sustained lack of food burns fat first and then muscle. Falls injure both legs; other hits affect the part nearest their impact point. Severe leg injuries slow movement, while arm injuries reduce mining and attack speed. Fat widens the torso and muscle thickens the arms in third person.
+Eating increases fat, while sprinting, swimming, mining, and successful combat train muscle. A sustained lack of food burns fat first and then muscle. Falls injure both legs; other hits affect the part nearest their impact point. Severe leg injuries slow movement, while arm injuries reduce mining and attack speed. Fat progressively widens and deepens the torso and thickens the limbs; muscle progressively broadens the shoulders and arms. Armor and held items follow the body proportions, while the head stays its normal size.
 
 A bandage heals the most injured part by 25 health; a splint heals each injured leg by 35 health. Body state is saved per player across relogs and retained after death.
 
-![Third-person body HUD with maximum fat and muscle and an injured leg](branding/screenshots/realistic-body-fat-muscle-injury.png)
+![Front and side comparison of normal, maximum fat, maximum muscle, and combined body shapes](branding/screenshots/body-shape-comparison.png)
+
+The comparison image and its individual framebuffer captures are in `branding/screenshots/`: `body-shape-{normal,fat,muscle,fat-muscle}-{front,side}.png`. The combined-state front capture also shows an injured leg in `realistic-body-fat-muscle-injury.png`.
 
 Crafting recipes:
 
@@ -54,7 +56,7 @@ With Java 27 installed, run:
 ./gradlew build
 ```
 
-Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes `branding/screenshots/realistic-body-fat-muscle-injury.png`.
+Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes the front/side captures and `branding/screenshots/realistic-body-fat-muscle-injury.png`.
 
 ## License
 

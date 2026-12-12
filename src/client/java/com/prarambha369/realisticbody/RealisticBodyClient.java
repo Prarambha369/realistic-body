@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.client.model.geom.ModelPart;
@@ -22,6 +23,7 @@ public final class RealisticBodyClient implements ClientModInitializer {
     private static final Map<Integer, BodyPayload> STATES = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<ModelPart, Float> BRUISES = new WeakHashMap<>();
     private static boolean visible = RealisticBody.CONFIG.hudEnabled;
+    private static volatile float previewModelYaw;
     private static KeyMapping toggleKey;
 
     @Override
@@ -83,42 +85,61 @@ public final class RealisticBodyClient implements ClientModInitializer {
         graphics.fill(x + 75, y + 1, x + 75 + (int)Math.round(progress * 50.0), y + 8, color);
     }
 
-    public static void applyBody(PlayerModel model, int entityId) {
+    public static void applyBody(HumanoidModel<?> model, int entityId) {
         BodyPayload payload = STATES.get(entityId);
         float fat = payload == null ? 0.0f : payload.fat();
         float muscle = payload == null ? 0.0f : payload.muscle();
-        float torsoScale = Math.max(0.78f, Math.min(1.30f, 1.0f + fat * 0.0025f + muscle * 0.0004f));
-        float limbScale = Math.max(0.76f, Math.min(1.28f, 1.0f + fat * 0.0016f + muscle * 0.0016f));
-        float muscleLimbScale = Math.max(0.76f, Math.min(1.28f, 1.0f + muscle * 0.0032f));
-        float torsoHeightScale = Math.max(0.82f, Math.min(1.12f,
-                1.0f + fat * 0.0008f + muscle * 0.0005f));
-        float limbHeightScale = Math.max(0.82f, Math.min(1.15f,
-                1.0f + muscle * 0.0005f));
+        model.root().yRot = (float)Math.toRadians(previewModelYaw);
+        float torsoWidth = bodyScale(fat, muscle, 0.005f, 0.0015f, 0.78f, 1.65f);
+        float torsoDepth = bodyScale(fat, muscle, 0.0055f, 0.0012f, 0.78f, 1.67f);
+        float torsoHeight = bodyScale(fat, muscle, 0.0004f, 0.0003f, 0.82f, 1.12f);
+        float armScale = bodyScale(fat, muscle, 0.0012f, 0.004f, 0.76f, 1.55f);
+        float armHeight = bodyScale(fat, muscle, 0.0002f, 0.0004f, 0.82f, 1.12f);
+        float legScale = bodyScale(fat, muscle, 0.0012f, 0.0005f, 0.76f, 1.28f);
+        float legHeight = bodyScale(fat, muscle, 0.0002f, 0.0003f, 0.82f, 1.15f);
+        float armOffset = Math.max(0.0f, torsoWidth - 1.0f)
+                + Math.max(0.0f, armScale - 1.0f) * 0.5f;
 
-        scale(model.body, torsoScale, torsoHeightScale, torsoScale);
-        scale(model.jacket, torsoScale, torsoHeightScale, torsoScale);
-        scale(model.leftArm, muscleLimbScale, limbHeightScale, muscleLimbScale);
-        scale(model.rightArm, muscleLimbScale, limbHeightScale, muscleLimbScale);
-        scale(model.leftSleeve, muscleLimbScale, limbHeightScale, muscleLimbScale);
-        scale(model.rightSleeve, muscleLimbScale, limbHeightScale, muscleLimbScale);
-        scale(model.leftLeg, limbScale, limbHeightScale, limbScale);
-        scale(model.rightLeg, limbScale, limbHeightScale, limbScale);
-        scale(model.leftPants, limbScale, limbHeightScale, limbScale);
-        scale(model.rightPants, limbScale, limbHeightScale, limbScale);
+        scale(model.body, torsoWidth, torsoHeight, torsoDepth);
+        scale(model.leftArm, armScale, armHeight, armScale);
+        scale(model.rightArm, armScale, armHeight, armScale);
+        model.leftArm.x = 5.0f + armOffset;
+        model.rightArm.x = -5.0f - armOffset;
+        scale(model.leftLeg, legScale, legHeight, legScale);
+        scale(model.rightLeg, legScale, legHeight, legScale);
 
-        synchronized (BRUISES) {
-            setBruise(model.head, payload, BodyState.Part.HEAD);
-            setBruise(model.body, payload, BodyState.Part.TORSO);
-            setBruise(model.jacket, payload, BodyState.Part.TORSO);
-            setBruise(model.leftArm, payload, BodyState.Part.LEFT_ARM);
-            setBruise(model.leftSleeve, payload, BodyState.Part.LEFT_ARM);
-            setBruise(model.rightArm, payload, BodyState.Part.RIGHT_ARM);
-            setBruise(model.rightSleeve, payload, BodyState.Part.RIGHT_ARM);
-            setBruise(model.leftLeg, payload, BodyState.Part.LEFT_LEG);
-            setBruise(model.leftPants, payload, BodyState.Part.LEFT_LEG);
-            setBruise(model.rightLeg, payload, BodyState.Part.RIGHT_LEG);
-            setBruise(model.rightPants, payload, BodyState.Part.RIGHT_LEG);
+        if (model instanceof PlayerModel playerModel) {
+            scale(playerModel.jacket, torsoWidth, torsoHeight, torsoDepth);
+            scale(playerModel.leftSleeve, armScale, armHeight, armScale);
+            scale(playerModel.rightSleeve, armScale, armHeight, armScale);
+            playerModel.leftSleeve.x = model.leftArm.x;
+            playerModel.rightSleeve.x = model.rightArm.x;
+            scale(playerModel.leftPants, legScale, legHeight, legScale);
+            scale(playerModel.rightPants, legScale, legHeight, legScale);
+
+            synchronized (BRUISES) {
+                setBruise(playerModel.head, payload, BodyState.Part.HEAD);
+                setBruise(playerModel.body, payload, BodyState.Part.TORSO);
+                setBruise(playerModel.jacket, payload, BodyState.Part.TORSO);
+                setBruise(playerModel.leftArm, payload, BodyState.Part.LEFT_ARM);
+                setBruise(playerModel.leftSleeve, payload, BodyState.Part.LEFT_ARM);
+                setBruise(playerModel.rightArm, payload, BodyState.Part.RIGHT_ARM);
+                setBruise(playerModel.rightSleeve, payload, BodyState.Part.RIGHT_ARM);
+                setBruise(playerModel.leftLeg, payload, BodyState.Part.LEFT_LEG);
+                setBruise(playerModel.leftPants, payload, BodyState.Part.LEFT_LEG);
+                setBruise(playerModel.rightLeg, payload, BodyState.Part.RIGHT_LEG);
+                setBruise(playerModel.rightPants, payload, BodyState.Part.RIGHT_LEG);
+            }
         }
+    }
+
+    static void setPreviewModelYaw(float degrees) {
+        previewModelYaw = degrees;
+    }
+
+    private static float bodyScale(float fat, float muscle, float fatFactor, float muscleFactor,
+                                   float minimum, float maximum) {
+        return Math.max(minimum, Math.min(maximum, 1.0f + fat * fatFactor + muscle * muscleFactor));
     }
 
     private static void scale(ModelPart part, float x, float y, float z) {
