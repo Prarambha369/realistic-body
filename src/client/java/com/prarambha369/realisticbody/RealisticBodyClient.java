@@ -91,7 +91,7 @@ public final class RealisticBodyClient implements ClientModInitializer {
         float muscle = payload == null ? 0.0f : payload.muscle();
         model.root().yRot = (float)Math.toRadians(previewModelYaw);
         float torsoWidth = bodyScale(fat, muscle, 0.005f, 0.0015f, 0.78f, 1.65f);
-        float torsoDepth = bodyScale(fat, muscle, 0.0055f, 0.0012f, 0.78f, 1.67f);
+        float torsoDepth = bodyScale(fat, muscle, 0.0065f, 0.0012f, 0.78f, 1.72f);
         float torsoHeight = bodyScale(fat, muscle, 0.0004f, 0.0003f, 0.82f, 1.12f);
         float armScale = bodyScale(fat, muscle, 0.0012f, 0.004f, 0.76f, 1.55f);
         float armHeight = bodyScale(fat, muscle, 0.0002f, 0.0004f, 0.82f, 1.12f);
@@ -103,19 +103,20 @@ public final class RealisticBodyClient implements ClientModInitializer {
         scale(model.body, torsoWidth, torsoHeight, torsoDepth);
         scale(model.leftArm, armScale, armHeight, armScale);
         scale(model.rightArm, armScale, armHeight, armScale);
-        model.leftArm.x = 5.0f + armOffset;
-        model.rightArm.x = -5.0f - armOffset;
+        if (armOffset > 0.0f) {
+            model.leftArm.x += armOffset;
+            model.rightArm.x -= armOffset;
+        }
         scale(model.leftLeg, legScale, legHeight, legScale);
         scale(model.rightLeg, legScale, legHeight, legScale);
 
         if (model instanceof PlayerModel playerModel) {
-            scale(playerModel.jacket, torsoWidth, torsoHeight, torsoDepth);
-            scale(playerModel.leftSleeve, armScale, armHeight, armScale);
-            scale(playerModel.rightSleeve, armScale, armHeight, armScale);
-            playerModel.leftSleeve.x = model.leftArm.x;
-            playerModel.rightSleeve.x = model.rightArm.x;
-            scale(playerModel.leftPants, legScale, legHeight, legScale);
-            scale(playerModel.rightPants, legScale, legHeight, legScale);
+            resetOverlayPose(playerModel.hat);
+            resetOverlayPose(playerModel.jacket);
+            resetOverlayPose(playerModel.leftSleeve);
+            resetOverlayPose(playerModel.rightSleeve);
+            resetOverlayPose(playerModel.leftPants);
+            resetOverlayPose(playerModel.rightPants);
 
             synchronized (BRUISES) {
                 setBruise(playerModel.head, payload, BodyState.Part.HEAD);
@@ -146,6 +147,11 @@ public final class RealisticBodyClient implements ClientModInitializer {
         part.xScale = x;
         part.yScale = y;
         part.zScale = z;
+    }
+
+    private static void resetOverlayPose(ModelPart overlay) {
+        // Player overlays are children of their base parts, so keep their local pose neutral.
+        overlay.loadPose(overlay.getInitialPose());
     }
 
     private static void setBruise(ModelPart part, BodyPayload payload, BodyState.Part bodyPart) {
