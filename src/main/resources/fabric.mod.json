@@ -6,6 +6,7 @@
   "description": "A lightweight per-player body, nutrition and injury system.",
   "authors": ["Prarambha369"],
   "license": "ARR",
+  "icon": "assets/realisticbody/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": ["com.prarambha369.realisticbody.RealisticBody"],
