@@ -21,14 +21,20 @@ public abstract class PlayerModelMixin {
         var body = cir.getReturnValue().getRoot().getChild("body");
         body.addOrReplaceChild("realisticbody_belly",
                 CubeListBuilder.create().texOffs(16, 16)
-                        .addBox(-3.0f, -1.0f, -4.0f, 6.0f, 7.0f, 4.0f,
+                        .addBox(-3.0f, -2.0f, -3.0f, 6.0f, 3.0f, 3.0f,
+                                new CubeDeformation(0.15f))
+                        .texOffs(16, 16)
+                        .addBox(-4.0f, 1.0f, -4.0f, 8.0f, 5.0f, 4.0f,
                                 new CubeDeformation(0.35f)),
-                PartPose.offset(0.0f, 3.0f, -1.0f));
+                PartPose.offset(0.0f, 6.0f, -1.0f));
         body.getChild("jacket").addOrReplaceChild("realisticbody_belly",
                 CubeListBuilder.create().texOffs(16, 32)
-                        .addBox(-3.0f, -1.0f, -4.0f, 6.0f, 7.0f, 4.0f,
+                        .addBox(-3.0f, -2.0f, -3.0f, 6.0f, 3.0f, 3.0f,
+                                new CubeDeformation(0.35f))
+                        .texOffs(16, 32)
+                        .addBox(-4.0f, 1.0f, -4.0f, 8.0f, 5.0f, 4.0f,
                                 new CubeDeformation(0.55f)),
-                PartPose.offset(0.0f, 3.0f, -1.0f));
+                PartPose.offset(0.0f, 6.0f, -1.0f));
     }
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",

@@ -24,6 +24,8 @@ A bandage heals the most injured part by 25 health; a splint heals each injured 
 
 The comparison image and its individual framebuffer captures are in `branding/screenshots/`: `body-shape-{normal,fat,muscle,fat-muscle}-{front,side}.png`. The combined-state front capture also shows an injured leg in `realistic-body-fat-muscle-injury.png`.
 
+The bandage and splint item icons are shown together in `branding/screenshots/items-hotbar.png`.
+
 Crafting recipes:
 
 | Item | Recipe |
@@ -56,8 +58,8 @@ With Java 27 installed, run:
 ./gradlew build
 ```
 
-Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes the front/side captures and `branding/screenshots/realistic-body-fat-muscle-injury.png`.
+Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes the front/side captures, the item hotbar screenshot, and `branding/screenshots/realistic-body-fat-muscle-injury.png`.
 
 ## License
 
-ARR (All Rights Reserved).
+MIT. See [LICENSE](LICENSE).

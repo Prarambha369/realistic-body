@@ -5,7 +5,7 @@
   "name": "Realistic Body",
   "description": "A lightweight per-player body, nutrition and injury system.",
   "authors": ["Prarambha369"],
-  "license": "ARR",
+  "license": "MIT",
   "icon": "assets/realisticbody/icon.png",
   "environment": "*",
   "entrypoints": {

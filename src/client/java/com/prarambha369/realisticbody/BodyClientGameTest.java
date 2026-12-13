@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 public final class BodyClientGameTest implements FabricClientGameTest {
     private static final String[] SHAPES = {"normal", "fat", "muscle", "fat-muscle"};
@@ -32,7 +33,19 @@ public final class BodyClientGameTest implements FabricClientGameTest {
                 }
             }
             context.runOnClient(client -> RealisticBodyClient.setPreviewModelYaw(0.0f));
+            setHotbarItems(world);
+            world.getConnection().waitForClientboundPackets();
+            takeScreenshot(context, "items-hotbar");
         }
+    }
+
+    private static void setHotbarItems(TestSingleplayerContext world) {
+        world.getServer().runOnServer(server -> {
+            ServerPlayer player = world.getConnection().getServerPlayer();
+            player.getInventory().setItem(0, new ItemStack(RealisticBody.BANDAGE));
+            player.getInventory().setItem(1, new ItemStack(RealisticBody.SPLINT));
+            player.getInventory().setSelectedSlot(0);
+        });
     }
 
     private static void setBody(TestSingleplayerContext world, float fat, float muscle, boolean injuredLeg) {

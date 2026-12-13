@@ -124,12 +124,10 @@ public final class RealisticBodyClient implements ClientModInitializer {
 
             ModelPart belly = playerModel.body.getChild("realisticbody_belly");
             belly.visible = fatAmount > 0.0f;
-            scale(belly, 1.0f + fatAmount * 0.12f, 1.0f + fatAmount * 0.08f,
-                    1.0f + fatAmount * 0.18f);
+            scale(belly, 1.0f, 1.0f, 1.0f + fatAmount * 0.1f);
             ModelPart jacketBelly = playerModel.jacket.getChild("realisticbody_belly");
             jacketBelly.visible = fatAmount > 0.0f;
-            scale(jacketBelly, 1.0f + fatAmount * 0.12f, 1.0f + fatAmount * 0.08f,
-                    1.0f + fatAmount * 0.18f);
+            scale(jacketBelly, 1.0f, 1.0f, 1.0f + fatAmount * 0.1f);
 
             synchronized (BRUISES) {
                 setBruise(playerModel.head, payload, BodyState.Part.HEAD);
