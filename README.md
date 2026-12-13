@@ -66,6 +66,11 @@ With Java 27 installed, run:
 
 Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes the front/side captures, the item hotbar screenshot, and `branding/screenshots/realistic-body-fat-muscle-injury.png`.
 
+## More mods by me
+
+- **[Chikem Mod](https://modrinth.com/mod/chikem-mod)**: ride chickens with special powers. [Source](https://github.com/Prarambha369/chikemMod)
+- **[Fuse Items](https://modrinth.com/mod/fuse-items)**: fuse any two items into one that keeps both abilities. [Source](https://github.com/Prarambha369/fuse-items)
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
