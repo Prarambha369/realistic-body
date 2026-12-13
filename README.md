@@ -1,5 +1,9 @@
 ![Realistic Body banner](branding/banner.png)
 
+[![Modrinth](https://img.shields.io/modrinth/dt/realistic-body?logo=modrinth&label=Modrinth)](https://modrinth.com/mod/realistic-body)
+
+Download on Modrinth: https://modrinth.com/mod/realistic-body
+
 # Realistic Body
 
 Survive with a body that responds to nutrition, activity, and injury.
