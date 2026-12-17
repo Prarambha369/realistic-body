@@ -6,6 +6,7 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,6 +35,20 @@ public abstract class PlayerModelMixin {
                         .texOffs(16, 32)
                         .addBox(-4.0f, 1.0f, -4.0f, 8.0f, 5.0f, 4.0f,
                                 new CubeDeformation(0.55f)),
+                PartPose.offset(0.0f, 6.0f, -1.0f));
+    }
+
+    @Inject(method = "createArmorMeshSet", at = @At("RETURN"))
+    private static void realisticbody$addChestplateBelly(CubeDeformation inner, CubeDeformation outer,
+            CallbackInfoReturnable<ArmorModelSet<MeshDefinition>> cir) {
+        // Sits just outside the jacket belly and uses the solid rows of the chestplate texture.
+        cir.getReturnValue().chest().getRoot().getChild("body").addOrReplaceChild("realisticbody_belly",
+                CubeListBuilder.create().texOffs(18, 21)
+                        .addBox(-3.0f, -2.0f, -3.0f, 6.0f, 3.0f, 3.0f,
+                                new CubeDeformation(0.75f))
+                        .texOffs(16, 20)
+                        .addBox(-4.0f, 1.0f, -4.0f, 8.0f, 5.0f, 4.0f,
+                                new CubeDeformation(0.95f)),
                 PartPose.offset(0.0f, 6.0f, -1.0f));
     }
 

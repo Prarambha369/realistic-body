@@ -12,7 +12,10 @@
     "main": ["com.prarambha369.realisticbody.RealisticBody"],
     "client": ["com.prarambha369.realisticbody.RealisticBodyClient"],
     "fabric-gametest": ["com.prarambha369.realisticbody.BodyGameTests"],
-    "fabric-client-gametest": ["com.prarambha369.realisticbody.BodyClientGameTest"]
+    "fabric-client-gametest": [
+      "com.prarambha369.realisticbody.BodyClientGameTest",
+      "com.prarambha369.realisticbody.ArmorClientGameTest"
+    ]
   },
   "mixins": [
     "realisticbody.mixins.json",
