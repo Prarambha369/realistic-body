@@ -115,6 +115,10 @@ public final class RealisticBodyClient implements ClientModInitializer {
         scale(model.rightLeg, legScale, legHeight, legScale);
 
         if (model instanceof PlayerModel playerModel) {
+            shapeBelly(playerModel.body, fatAmount);
+            // Armor is a PlayerModel too, but has an empty jacket; it follows the shape without showing bruises.
+            if (!playerModel.jacket.hasChild("realisticbody_belly")) return;
+
             resetOverlayPose(playerModel.hat);
             resetOverlayPose(playerModel.jacket);
             resetOverlayPose(playerModel.leftSleeve);
@@ -122,12 +126,7 @@ public final class RealisticBodyClient implements ClientModInitializer {
             resetOverlayPose(playerModel.leftPants);
             resetOverlayPose(playerModel.rightPants);
 
-            ModelPart belly = playerModel.body.getChild("realisticbody_belly");
-            belly.visible = fatAmount > 0.0f;
-            scale(belly, 1.0f, 1.0f, 1.0f + fatAmount * 0.1f);
-            ModelPart jacketBelly = playerModel.jacket.getChild("realisticbody_belly");
-            jacketBelly.visible = fatAmount > 0.0f;
-            scale(jacketBelly, 1.0f, 1.0f, 1.0f + fatAmount * 0.1f);
+            shapeBelly(playerModel.jacket, fatAmount);
 
             synchronized (BRUISES) {
                 setBruise(playerModel.head, payload, BodyState.Part.HEAD);
@@ -147,6 +146,13 @@ public final class RealisticBodyClient implements ClientModInitializer {
 
     static void setPreviewModelYaw(float degrees) {
         previewModelYaw = degrees;
+    }
+
+    private static void shapeBelly(ModelPart parent, float fatAmount) {
+        if (!parent.hasChild("realisticbody_belly")) return;
+        ModelPart belly = parent.getChild("realisticbody_belly");
+        belly.visible = fatAmount > 0.0f;
+        scale(belly, 1.0f, 1.0f, 1.0f + fatAmount * 0.1f);
     }
 
     private static void scale(ModelPart part, float x, float y, float z) {

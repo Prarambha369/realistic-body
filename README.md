@@ -64,7 +64,7 @@ With Java 27 installed, run:
 ./gradlew build
 ```
 
-Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes the front/side captures, the item hotbar screenshot, and `branding/screenshots/realistic-body-fat-muscle-injury.png`.
+Run the Fabric server GameTests with `./gradlew runBodyGameTestServer`. Run the framebuffer client GameTest with `./gradlew runBodyClientGameTest`; it writes the front/side captures, the item hotbar screenshot, and `branding/screenshots/realistic-body-fat-muscle-injury.png`. It also renders players in armor and saves those captures in `run/gametest-client/screenshots/`.
 
 ## More mods by me
 
