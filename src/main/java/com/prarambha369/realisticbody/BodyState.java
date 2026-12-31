@@ -27,6 +27,16 @@ public final class BodyState {
         return Math.max(0.0f, Math.min(100.0f, value));
     }
 
+    /** Belly width and height: 0 (inside the torso) up to 1 at full fat. */
+    public static float bellySize(float fat) {
+        return clampPart(fat) / 100.0f;
+    }
+
+    public static float bellyDepth(float fat) {
+        float size = bellySize(fat);
+        return size * (1.0f + size * 0.1f);
+    }
+
     public void changeFat(float amount) { fat = clamp(fat + amount); }
     public void changeMuscle(float amount) { muscle = clamp(muscle + amount); }
 

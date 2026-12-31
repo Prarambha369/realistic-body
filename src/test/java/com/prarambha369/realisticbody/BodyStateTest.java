@@ -20,6 +20,19 @@ class BodyStateTest {
     }
 
     @Test
+    void bellyGrowsSmoothlyFromNothing() {
+        assertEquals(0.0f, BodyState.bellySize(0.0f));
+        assertEquals(0.001f, BodyState.bellySize(0.1f), 0.0001f);
+        assertEquals(0.5f, BodyState.bellySize(50.0f));
+        assertEquals(0.525f, BodyState.bellyDepth(50.0f), 0.0001f);
+        assertEquals(1.0f, BodyState.bellySize(100.0f));
+        assertEquals(1.1f, BodyState.bellyDepth(100.0f), 0.0001f);
+        for (float fat : new float[] {-0.04f, 0.03f, -0.01f, 0.02f}) {
+            assertTrue(BodyState.bellyDepth(fat) < 0.001f);
+        }
+    }
+
+    @Test
     void fallMapsToLegAndExplosionMapsToTorso() {
         assertEquals(BodyState.Part.LEFT_LEG,
                 BodyState.damagePart(false, true, new Vec3(0, 1, 0), 0, 2));

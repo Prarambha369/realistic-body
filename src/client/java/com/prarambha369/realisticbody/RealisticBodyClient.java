@@ -100,9 +100,9 @@ public final class RealisticBodyClient implements ClientModInitializer {
         float armHeight = 1.0f + fatAmount * 0.12f + muscleAmount * 0.2f;
         float legScale = 1.0f - leanAmount * 0.24f + fatAmount * 0.4f + muscleAmount * 0.3f;
         float legHeight = 1.0f + fatAmount * 0.08f + muscleAmount * 0.12f;
-        float armOffset = torsoWidth > 1.0f || armScale > 1.0f
-                ? (torsoWidth - 1.0f) * 4.0f + (armScale - 1.0f) * 1.5f + 0.5f
-                : 0.0f;
+        float armSpread = (torsoWidth - 1.0f) * 4.0f + (armScale - 1.0f) * 1.5f;
+        // The 0.5 gap eases in, so the arms do not jump when fat crosses zero.
+        float armOffset = armSpread + Math.min(0.5f, armSpread);
 
         scale(model.body, torsoWidth, torsoHeight, torsoDepth);
         scale(model.leftArm, armScale, armHeight, armScale);
@@ -115,7 +115,7 @@ public final class RealisticBodyClient implements ClientModInitializer {
         scale(model.rightLeg, legScale, legHeight, legScale);
 
         if (model instanceof PlayerModel playerModel) {
-            shapeBelly(playerModel.body, fatAmount);
+            shapeBelly(playerModel.body, fat);
             // Armor is a PlayerModel too, but has an empty jacket; it follows the shape without showing bruises.
             if (!playerModel.jacket.hasChild("realisticbody_belly")) return;
 
@@ -126,7 +126,7 @@ public final class RealisticBodyClient implements ClientModInitializer {
             resetOverlayPose(playerModel.leftPants);
             resetOverlayPose(playerModel.rightPants);
 
-            shapeBelly(playerModel.jacket, fatAmount);
+            shapeBelly(playerModel.jacket, fat);
 
             synchronized (BRUISES) {
                 setBruise(playerModel.head, payload, BodyState.Part.HEAD);
@@ -148,11 +148,12 @@ public final class RealisticBodyClient implements ClientModInitializer {
         previewModelYaw = degrees;
     }
 
-    private static void shapeBelly(ModelPart parent, float fatAmount) {
+    private static void shapeBelly(ModelPart parent, float fat) {
         if (!parent.hasChild("realisticbody_belly")) return;
         ModelPart belly = parent.getChild("realisticbody_belly");
-        belly.visible = fatAmount > 0.0f;
-        scale(belly, 1.0f, 1.0f, 1.0f + fatAmount * 0.1f);
+        float size = BodyState.bellySize(fat);
+        belly.visible = size > 0.0f;
+        scale(belly, size, size, BodyState.bellyDepth(fat));
     }
 
     private static void scale(ModelPart part, float x, float y, float z) {
